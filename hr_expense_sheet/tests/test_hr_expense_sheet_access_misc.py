@@ -896,6 +896,26 @@ class TestHrExpenseSheetMisc(TestHrExpenseSheetCommon):
         # Validate the acction_date value after subitting and approving
         self.assertTrue(expense_sheet.accounting_date, date(2024, 5, 30))
 
+    def test_submit_expense_without_report(self):
+        """Submitting expenses that are not reported yet, as other modules do
+        with ``hr.expense.action_submit``, puts them in a submitted report.
+
+        Otherwise the expenses are submitted without a report: "Create Report"
+        is still offered and raises "You cannot report twice the same line!".
+        """
+        expenses = self.create_expenses([{"name": "Taxi"}, {"name": "Hotel"}])
+        self.assertFalse(expenses.sheet_id)
+        expenses.with_user(self.expense_user_employee).action_submit()
+        sheet = expenses.sheet_id
+        self.assertEqual(len(sheet), 1)
+        self.assertEqual(sheet.expense_line_ids, expenses)
+        self.assertEqual(sheet.employee_id, self.expense_employee)
+        self.assertEqual(sheet.state, "submitted")
+        self.assertRecordValues(
+            expenses, [{"state": "submitted"}, {"state": "submitted"}]
+        )
+        self.assertEqual(expenses[0].action_view_sheet()["res_id"], sheet.id)
+
     def test_expense_sheet_activity_manager(self):
         """The approval activity should be assigned to the report manager."""
         manager = self.env.ref("base.user_admin")

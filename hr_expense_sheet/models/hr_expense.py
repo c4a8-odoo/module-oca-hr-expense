@@ -258,6 +258,17 @@ class HrExpense(models.Model):
             self._prepare_expense_sheet_values(expenses_with_amount)
         )
 
+    def action_submit(self):
+        # Expenses are submitted through their report. Expenses that are not
+        # reported yet (e.g. submitted by another module with the core method)
+        # get a report first, else they would be submitted without one.
+        unreported = self.filtered(lambda expense: not expense.sheet_id)
+        for expenses in unreported.grouped(
+            lambda expense: (expense.employee_id, expense.company_id)
+        ).values():
+            expenses._create_sheets_from_expense().action_submit()
+        return super(HrExpense, self - unreported).action_submit()
+
     def action_submit_expenses(self):
         sheets = self._create_sheets_from_expense()
         return sheets._get_records_action(
