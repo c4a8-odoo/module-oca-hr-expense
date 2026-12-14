@@ -23,7 +23,10 @@
         </xpath>
     </t>
     <t t-inherit="hr_expense.ListButtons" t-inherit-mode="extension">
-        <button t-if="displaySubmit()" position="before">
+        <xpath
+            expr="//button[@t-on-click=&quot;() => this.onClick('action_submit')&quot;]"
+            position="before"
+        >
             <button
                 t-if="displayCreateReport()"
                 class="btn btn-secondary"
@@ -31,6 +34,6 @@
             >
                 Create Report
             </button>
-        </button>
+        </xpath>
     </t>
 </templates>
